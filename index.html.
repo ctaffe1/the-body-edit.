@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The BE">
+<meta name="theme-color" content="#f6f3ed">
+<title>The Body Edit</title>
+<style>
+:root {
+ --ivory:#f6f3ed;
+ --sage:#a8b39e;
+ --ink:#22231f;
+ --taupe:#ddd6cc;
+ --white:#fffefa;
+}
+* {box-sizing:border-box}
+body {
+ margin:0;
+ background:var(--ivory);
+ color:var(--ink);
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+header {
+ text-align:center;
+ padding:28px 15px 20px;
+ border-bottom:1px solid var(--taupe);
+}
+.logo-small {font-family:Georgia;letter-spacing:7px;font-size:12px}
+.logo {font-family:Georgia;font-size:76px;line-height:1}
+.brand {letter-spacing:5px;font-size:12px;margin-top:10px}
+.tagline {font-family:Georgia;font-style:italic;font-size:13px;color:#777;margin-top:12px}
+main {max-width:760px;margin:auto;padding:22px 18px 115px}
+h1,h2,h3 {font-family:Georgia;font-weight:normal}
+h1 {font-size:32px;margin:8px 0}
+h2 {font-size:23px}
+p {line-height:1.5}
+.muted {color:#777;font-size:13px}
+.card {
+ background:var(--white);
+ border:1px solid var(--taupe);
+ border-radius:18px;
+ padding:20px;
+ margin:14px 0;
+}
+.grid {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric {background:#e6eadf;border-radius:15px;padding:18px}
+.metric strong {display:block;font-family:Georgia;font-size:27px;margin:8px 0}
+button,input,select {font:inherit}
+button {
+ background:var(--ink);
+ color:white;
+ border:0;
+ border-radius:12px;
+ padding:13px 16px;
+ cursor:pointer;
+}
+button.secondary {background:#e4e8df;color:var(--ink)}
+button.small {padding:8px 12px;font-size:12px}
+input,select {
+ width:100%;
+ padding:12px;
+ margin:7px 0 14px;
+ border:1px solid var(--taupe);
+ border-radius:10px;
+ background:var(--white);
+ color:var(--ink);
+ font-size:16px;
+}
+label {font-size:13px}
+nav {
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ background:var(--white);
+ border-top:1px solid var(--taupe);
+ display:flex;
+ justify-content:space-around;
+ padding:8px 2px calc(8px + env(safe-area-inset-bottom));
+}
+nav button {
+ background:none;
+ color:#777;
+ padding:8px 4px;
+ font-size:10px;
+}
+nav button span {display:block;font-size:22px;margin-bottom:4px}
+nav button.active {color:var(--ink);font-weight:bold}
+.row {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:14px 0;
+ border-bottom:1px solid #e8e4dc;
+}
+.row:last-child {border:0}
+.badge {background:#e6eadf;padding:5px 9px;border-radius:12px;font-size:11px}
+.bar {height:8px;background:#e8e4dc;border-radius:8px;overflow:hidden;margin:12px 0}
+.bar div {height:100%;background:var(--sage)}
+.full {width:100%}
+section[hidden] {display:none}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo-small">THE</div>
+ <div class="logo">BE</div>
+ <div class="brand">THE BODY EDIT</div>
+ <div class="tagline">Stronger. Balanced. Intentional.</div>
+</header>
+
+<main>
+<section id="today">
+ <div class="muted" id="date"></div>
+ <h1>Good morning.</h1>
+ <p class="muted">Your body. Your pace. Your progress.</p>
+ <div class="grid">
+  <div class="metric">Readiness<strong>—</strong><small>Oura not connected</small></div>
+  <div class="metric">Sleep<strong>—</strong><small>Not connected</small></div>
+  <div class="metric">Steps<strong>—</strong><small>Apple Watch</small></div>
+  <div class="metric">Weight<strong id="weightDisplay">—</strong><small>Latest manual entry</small></div>
+ </div>
+ <div class="card">
+  <div class="muted">TODAY'S MOVEMENT</div>
+  <h2 id="todayWorkout"></h2>
+  <p id="todayLocation" class="muted"></p>
+  <button class="full" onclick="show('train')">View workout</button>
+  <br><br>
+  <button class="secondary full" onclick="show('calendar')">Modify schedule</button>
+ </div>
+ <div class="card">
+  <h2>Daily check-in</h2>
+  <label>How is your energy today?</label>
+  <select id="energy" onchange="saveCheckin()">
+   <option>Not selected</option>
+   <option>Low</option>
+   <option>Moderate</option>
+   <option>High</option>
+  </select>
+  <label>How are you feeling?</label>
+  <select id="feeling" onchange="saveCheckin()">
+   <option>Not selected</option>
+   <option>Recovered</option>
+   <option>Sore</option>
+   <option>Tired</option>
+   <option>Unwell</option>
+  </select>
+  <p id="recoveryAdvice" class="muted"></p>
+ </div>
+</section>
+
+<section id="train" hidden>
+ <h1>Train</h1>
+ <p class="muted">Movement designed around you.</p>
+ <div class="card">
+  <h2>Build your workout</h2>
+  <label>Location</label>
+  <select id="location"></select>
+  <label>Experience</label>
+  <select id="level">
+   <option>Beginner</option>
+   <option>Intermediate</option>
+   <option>Advanced</option>
+  </select>
+  <label>Duration (minutes)</label>
+  <input id="duration" type="number" min="5" max="180" value="30">
+  <label>Training focus</label>
+  <select id="focus">
+   <option>Glutes & hamstrings</option>
+   <option>Glutes & quads</option>
+   <option>Back & arms</option>
+   <option>Upper body</option>
+   <option>Deep core</option>
+   <option>Full body</option>
+   <option>Running</option>
+   <option>Walking</option>
+   <option>Yoga</option>
+   <option>Pilates</option>
+   <option>Mobility</option>
+  </select>
+  <button class="full" onclick="generateWorkout()">Build workout</button>
+ </div>
+ <div class="card" id="workoutResult" hidden></div>
+ <div class="card">
+  <h2>Workout history</h2>
+  <div id="history"></div>
+ </div>
+</section>
+
+<section id="calendar" hidden>
+ <h1>Your week</h1>
+ <p class="muted">Flexible movement. No rigid schedules.</p>
+ <div class="card" id="week"></div>
+ <div class="card">
+  <h2>Edit schedule</h2>
+  <label>Day</label>
+  <select id="editDay"></select>
+  <label>Workout</label>
+  <input id="editWorkout" placeholder="Workout or studio class">
+  <label>Location</label>
+  <select id="editLocation"></select>
+  <button class="full" onclick="saveSchedule()">Save changes</button>
+ </div>
+</section>
+
+<section id="nutrition" hidden>
+ <h1>Nourish</h1>
+ <p class="muted">Fuel your body with intention.</p>
+ <div class="card">
+  <h2>Hydration</h2>
+  <strong id="waterDisplay"></strong>
+  <div class="bar"><div id="waterBar"></div></div>
+  <button onclick="addWater(8)">+ 8 oz</button>
+  <button onclick="addWater(16)">+ 16 oz</button>
+  <button class="secondary" onclick="addWater(-8)">− 8 oz</button>
+  <br><br>
+  <label>Daily water goal (oz)</label>
+  <input type="number" min="1" id="waterGoal" onchange="saveGoals()">
+ </div>
+ <div class="card">
+  <h2>Daily nutrition</h2>
+  <div id="nutritionTotals"></div>
+  <label>Meal or food</label>
+  <input id="food" placeholder="Meal name">
+  <label>Calories</label>
+  <input id="calories" type="number" min="0">
+  <label>Protein (g)</label>
+  <input id="protein" type="number" min="0">
+  <label>Carbohydrates (g)</label>
+  <input id="carbs" type="number" min="0">
+  <label>Fat (g)</label>
+  <input id="fat" type="number" min="0">
+  <button class="full" onclick="addMeal()">Log meal</button>
+  <div id="meals"></div>
+ </div>
+</section>
+
+<section id="progress" hidden>
+ <h1>Progress</h1>
+ <p class="muted">Celebrate more than the scale.</p>
+ <div class="card">
+  <h2>Body composition</h2>
+  <label>Weight (lb)</label>
+  <input id="weight" type="number" step=".1" min="1">
+  <label>Body fat (%)</label>
+  <input id="bodyfat" type="number" step=".1" min="0" max="100">
+  <label>Waist (in)</label>
+  <input id="waist" type="number" step=".1" min="0">
+  <label>Hips (in)</label>
+  <input id="hips" type="number" step=".1" min="0">
+  <button class="full" onclick="logProgress()">Save measurements</button>
+ </div>
+ <div class="card">
+  <h2>Measurement history</h2>
+  <div id="progressHistory"></div>
+ </div>
+</section>
+
+<section id="profile" hidden>
+ <h1>Your Edit</h1>
+ <div class="card">
+  <h2>Training preferences</h2>
+  <label>Preferred experience</label>
+  <select id="preferredLevel">
+   <option>Beginner</option>
+   <option>Intermediate</option>
+   <option>Advanced</option>
+  </select>
+  <label>Preferred duration (minutes)</label>
+  <input id="preferredDuration" type="number" min="5" max="180">
+  <label>Home equipment</label>
+  <input id="equipment" placeholder="Add your available equipment">
+  <label>Schedule mode</label>
+  <select id="mode">
+   <option>Flexible</option>
+   <option>Regular</option>
+   <option>Exam week</option>
+   <option>Recovery</option>
+  </select>
+  <button class="full" onclick="saveProfile()">Save preferences</button>
+ </div>
+ <div class="card">
+  <h2>Your locations</h2>
+  <div id="locationList"></div>
+  <input id="newLocation" placeholder="Add a new location">
+  <button onclick="addLocation()">Add location</button>
+ </div>
+ <div class="card">
+  <h2>Connected devices</h2>
+  <div class="row">Oura Ring <span class="badge">Not connected</span></div>
+  <div class="row">Apple Watch <span class="badge">Not connected</span></div>
+  <div class="row">FITINDEX <span class="badge">Not connected</span></div>
+  <div class="row">Apple Health <span class="badge">Not connected</span></div>
+  <p class="muted">Automatic synchronization requires additional integrations. Manual tracking is available now.</p>
+ </div>
+ <div class="card">
+  <h2>Data & privacy</h2>
+  <p class="muted">Your entries are stored on this browser. Clearing browser data may erase your records.</p>
+  <button onclick="exportData()">Export my data</button>
+ </div>
+</section>
+</main>
+
+<nav>
+ <button class="active" data-page="today" onclick="show('today')"><span>⌂</span>Today</button>
+ <button data-page="train" onclick="show('train')"><span>◇</span>Train</button>
+ <button data-page="calendar" onclick="show('calendar')"><span>▦</span>Calendar</button>
+ <button data-page="nutrition" onclick="show('nutrition')"><span>♧</span>Nutrition</button>
+ <button data-page="progress" onclick="show('progress')"><span>↗</span>Progress</button>
+ <button data-page="profile" onclick="show('profile')"><span>◎</span>Profile</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const dateKey = () => new Date().toLocaleDateString('en-CA');
+const defaults = {
+ locations:['Home','Apartment Gym','UFC Gym','[solidcore]','Yoga Joint','Outdoors'],
+ schedule:[
+ ['Glutes & hamstrings','UFC Gym'],
+ ['Back & arms','Apartment Gym'],
+ ['Running or yoga','Outdoors'],
+ ['Glutes & quads','UFC Gym'],
+ ['Upper body & cardio','Apartment Gym'],
+ ['Pilates','[solidcore]'],
+ ['Recovery or running','Outdoors']
+ ],
+ profile:{level:'Beginner',duration:30,equipment:'',mode:'Flexible'},
+ logs:[],measurements:[],daily:{},waterGoal:80
+};
+let data;
+try {
+ data = JSON.parse(localStorage.getItem('the-body-edit-v1')) || defaults;
+} catch(e) {data=defaults}
+function save(){
+ try {
+ localStorage.setItem('the-body-edit-v1',JSON.stringify(data));
+ } catch(e) {alert('Unable to save. Please export your data.')}
+}
+function daily(){
+ const key=dateKey();
+ if(!data.daily[key]) data.daily[key]={water:0,meals:[],energy:'Not selected',feeling:'Not selected'};
+ return data.daily[key];
+}
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function show(page){
+ document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==page);
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ render();
+ window.scrollTo(0,0);
+}
+function options(id,items){
+ const previous=$(id).value;
+ $(id).innerHTML=items.map(x=>`<option>${esc(x)}</option>`).join('');
+ if(items.includes(previous)) $(id).value=previous;
+}
+function render(){
+ $('date').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+ const i=(new Date().getDay()+6)%7;
+ $('todayWorkout').textContent=data.schedule[i][0];
+ $('todayLocation').textContent=data.schedule[i][1];
+ $('energy').value=daily().energy;
+ $('feeling').value=daily().feeling;
+ $('recoveryAdvice').textContent=daily().feeling==='Unwell'?'Consider resting today.':daily().energy==='Low'||['Sore','Tired'].includes(daily().feeling)?'Consider gentle movement or a shorter session.':'Choose movement that feels appropriate today.';
+ const latest=data.measurements.at(-1);
+ $('weightDisplay').textContent=latest&&latest.weight?latest.weight+' lb':'—';
+ options('location',data.locations);
+ options('editLocation',data.locations);
+ options('editDay',days);
+ $('week').innerHTML=days.map((day,i)=>`<div class="row"><div><strong>${day}</strong><p>${esc(data.schedule[i][0])}</p><small>${esc(data.schedule[i][1])}</small></div><button class="secondary small" onclick="editSchedule(${i})">Edit</button></div>`).join('');
+ $('waterGoal').value=data.waterGoal;
+ $('waterDisplay').textContent=daily().water+' / '+data.waterGoal+' oz';
+ $('waterBar').style.width=Math.min(100,daily().water/data.waterGoal*100)+'%';
+ const totals=daily().meals.reduce((a,m)=>({calories:a.calories+m.calories,protein:a.protein+m.protein,carbs:a.carbs+m.carbs,fat:a.fat+m.fat}),{calories:0,protein:0,carbs:0,fat:0});
+ $('nutritionTotals').textContent=`${totals.calories} kcal · ${totals.protein} g protein · ${totals.carbs} g carbs · ${totals.fat} g fat`;
+ $('meals').innerHTML=daily().meals.map((m,i)=>`<div class="row">${esc(m.food)} · ${m.calories} kcal <button class="secondary small" onclick="deleteMeal(${i})">Remove</button></div>`).join('');
+ $('history').innerHTML=data.logs.slice().reverse().map(m=>`<div class="row"><div>${esc(m.focus)}<p class="muted">${esc(m.date)} · ${esc(m.location)} · ${m.duration} min</p></div></div>`).join('')||'No workouts logged yet.';
+ $('progressHistory').innerHTML=data.measurements.slice().reverse().map(m=>`<div class="row"><div>${esc(m.date)}<p>${esc(m.weight||'—')} lb · ${esc(m.bodyfat||'—')}% body fat</p><small>Waist: ${esc(m.waist||'—')} · Hips: ${esc(m.hips||'—')}</small></div></div>`).join('')||'No measurements yet.';
+ $('locationList').innerHTML=data.locations.map(x=>`<div class="row">${esc(x)}</div>`).join('');
+}
+function saveCheckin(){
+ daily().energy=$('energy').value;
+ daily().feeling=$('feeling').value;
+ save();render();
+}
+function editSchedule(i){
+ $('editDay').value=days[i];
+ $('editWorkout').value=data.schedule[i][0];
+ $('editLocation').value=data.schedule[i][1];
+ $('editWorkout').focus();
+}
+$('editDay').onchange=()=>editSchedule(days.indexOf($('editDay').value));
+function saveSchedule(){
+ const i=days.indexOf($('editDay').value);
+ const name=$('editWorkout').value.trim();
+ if(!name)return alert('Enter a workout.');
+ data.schedule[i]=[name,$('editLocation').value];
+ save();render();
+}
+function addWater(n){
+ daily().water=Math.max(0,daily().water+n);
+ save();render();
+}
+function saveGoals(){
+ data.waterGoal=Math.max(1,Number($('waterGoal').value)||80);
+ save();render();
+}
+function addMeal(){
+ const food=$('food').value.trim();
+ if(!food)return alert('Enter a meal name.');
+ const m={food};
+ ['calories','protein','carbs','fat'].forEach(k=>m[k]=Math.max(0,Number($(k).value)||0));
+ daily().meals.push(m);
+ ['food','calories','protein','carbs','fat'].forEach(k=>$(k).value='');
+ save();render();
+}
+function deleteMeal(i){
+ daily().meals.splice(i,1);
+ save();render();
+}
+function logProgress(){
+ const m={date:dateKey()};
+ for(const k of ['weight','bodyfat','waist','hips']){
+ if($(k).value&&!$(k).checkValidity())return alert('Check your measurements.');
+ m[k]=$(k).value;
+ }
+ if(!m.weight&&!m.bodyfat&&!m.waist&&!m.hips)return alert('Enter a measurement.');
+ data.measurements.push(m);
+ save();render();
+}
+function saveProfile(){
+ if(!$('preferredDuration').checkValidity())return alert('Enter a valid duration.');
+ data.profile={level:$('preferredLevel').value,duration:Number($('preferredDuration').value),equipment:$('equipment').value,mode:$('mode').value};
+ $('level').value=data.profile.level;
+ $('duration').value=data.profile.duration;
+ save();alert('Preferences saved.');
+}
+function addLocation(){
+ const name=$('newLocation').value.trim();
+ if(name&&!data.locations.includes(name)){
+ data.locations.push(name);save();render();
+ }
+ $('newLocation').value='';
+}
+const exercises={
+ 'Glutes & hamstrings':['Glute bridges','Hip hinges','Reverse lunges','Bird dogs'],
+ 'Glutes & quads':['Squats','Reverse lunges','Glute bridges','Wall sit'],
+ 'Back & arms':['Prone W raises','Wall push-ups','Bird dogs','Arm circles'],
+ 'Upper body':['Incline push-ups','Prone W raises','Shoulder taps','Arm circles'],
+ 'Deep core':['Dead bugs','Bird dogs','Side plank','Heel taps'],
+ 'Full body':['Squats','Glute bridges','Incline push-ups','Dead bugs'],
+ 'Mobility':['Cat-cow','Hip flexor stretch','Thoracic rotation','Gentle walking']
+};
+let currentWorkout=null;
+function generateWorkout(){
+ const location=$('location').value;
+ const focus=$('focus').value;
+ const duration=Number($('duration').value);
+ const level=$('level').value;
+ if(!$('duration').checkValidity()||!duration)return alert('Choose a valid duration.');
+ currentWorkout={location,focus,duration,level,date:dateKey()};
+ let content='';
+ if(location==='[solidcore]'||location==='Yoga Joint'||['Pilates','Yoga'].includes(focus)){
+ content='<p>Attend your selected class or guided session. Adjust intensity to your comfort and instructor guidance.</p>';
+ }else if(['Running','Walking'].includes(focus)){
+ content='<p>Begin with an easy warm-up. Alternate comfortable movement and recovery intervals. Finish with a gentle cooldown.</p>';
+ }else{
+ const sets=level==='Beginner'?2:3;
+ const list=exercises[focus]||exercises['Full body'];
+ content='<p class="muted">Warm up first. Use comfortable resistance and stop if you experience pain.</p>'+list.map(x=>`<div class="row">${esc(x)}<span>${sets} sets · 8–12 reps*</span></div>`).join('')+'<p class="muted">*For holds or stretches, use comfortable 15–30 second intervals. Rest as needed and reduce sets for shorter sessions.</p>';
+ }
+ $('workoutResult').hidden=false;
+ $('workoutResult').innerHTML=`<h2>${esc(focus)}</h2><p>${esc(location)} · ${duration} min available</p>${content}<button class="full" onclick="completeWorkout()">Log completed workout</button>`;
+}
+function completeWorkout(){
+ if(!currentWorkout)return;
+ data.logs.push(currentWorkout);
+ currentWorkout=null;
+ $('workoutResult').hidden=true;
+ save();render();
+ alert('Workout logged!');
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='the-body-edit-backup.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('preferredLevel').value=data.profile.level;
+$('preferredDuration').value=data.profile.duration;
+$('equipment').value=data.profile.equipment;
+$('mode').value=data.profile.mode;
+$('level').value=data.profile.level;
+$('duration').value=data.profile.duration;
+render();
+editSchedule(0);
+</script>
+</body>
+</html>
