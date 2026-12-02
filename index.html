@@ -501,5 +501,368 @@ $('duration').value=data.profile.duration;
 render();
 editSchedule(0);
 </script>
+
+<style>
+.be-exercise {
+ background:#fffefa;
+ border:1px solid #ddd6cc;
+ border-radius:18px;
+ padding:16px;
+ margin:16px 0;
+}
+.be-visual {
+ background:#e6eadf;
+ border-radius:14px;
+ text-align:center;
+ padding:12px;
+}
+.be-visual svg {
+ width:100%;
+ max-width:260px;
+ height:200px;
+}
+.be-muscles {
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:15px 0;
+}
+.be-muscles button {
+ background:#e6eadf;
+ color:#22231f;
+}
+.be-timer {
+ position:sticky;
+ top:0;
+ background:#22231f;
+ color:white;
+ padding:14px;
+ border-radius:14px;
+ text-align:center;
+ z-index:5;
+}
+.be-timer button {
+ background:#a8b39e;
+ color:#22231f;
+ margin:4px;
+}
+.be-set {
+ display:grid;
+ grid-template-columns:30px 1fr 1fr 40px;
+ align-items:center;
+ gap:8px;
+}
+.be-set input {
+ margin:4px 0;
+ padding:8px;
+}
+.be-set input[type=checkbox] {
+ width:22px;
+ height:22px;
+}
+.be-exercise summary {
+ cursor:pointer;
+ padding:10px 0;
+}
+</style>
+
+<script>
+(function(){
+const library=[
+{
+name:'Glute Bridge',
+group:'Glutes',
+equipment:'Bodyweight',
+motion:'bridge',
+muscles:'Glutes, hamstrings, core',
+steps:'Lie on your back with knees bent and feet flat. Brace your core. Press through your feet and lift your hips. Lower slowly.',
+avoid:'Do not excessively arch your lower back.'
+},
+{
+name:'Hip Thrust',
+group:'Glutes',
+equipment:'Dumbbells or barbell',
+motion:'bridge',
+muscles:'Glutes, hamstrings',
+steps:'Support your upper back on a stable bench. Place resistance across your hips with padding. Drive through your feet and extend your hips.',
+avoid:'Avoid hyperextending your lower back. The illustration shows the related floor bridge pattern.'
+},
+{
+name:'Squat',
+group:'Legs',
+equipment:'Bodyweight',
+motion:'squat',
+muscles:'Quadriceps, glutes, core',
+steps:'Stand with feet comfortably apart. Bend your hips and knees. Lower within a comfortable range, then stand.',
+avoid:'Keep your knees tracking in the direction of your toes.'
+},
+{
+name:'Goblet Squat',
+group:'Legs',
+equipment:'Dumbbell',
+motion:'squat',
+muscles:'Quadriceps, glutes, core',
+steps:'Hold a dumbbell close to your chest. Bend your hips and knees. Maintain a stable torso and return to standing.',
+avoid:'Avoid rounding your back or forcing excessive depth.'
+},
+{
+name:'Romanian Deadlift',
+group:'Glutes',
+equipment:'Dumbbells or barbell',
+motion:'hinge',
+muscles:'Hamstrings, glutes',
+steps:'Keep a slight knee bend. Push your hips backward while keeping weights close to your legs. Return to standing.',
+avoid:'Do not round your lower back.'
+},
+{
+name:'Bicep Curl',
+group:'Arms',
+equipment:'Dumbbells',
+motion:'curl',
+muscles:'Biceps',
+steps:'Stand tall with elbows near your sides. Bend your elbows to raise the weights. Lower slowly.',
+avoid:'Avoid swinging your torso.'
+},
+{
+name:'Dumbbell Row',
+group:'Back',
+equipment:'Dumbbells',
+motion:'row',
+muscles:'Lats, upper back, biceps',
+steps:'Hinge forward with a neutral spine. Pull your elbows toward your hips. Lower the weights under control.',
+avoid:'Avoid jerking the weights or rounding your spine.'
+},
+{
+name:'Dead Bug',
+group:'Core',
+equipment:'Bodyweight',
+motion:'deadbug',
+muscles:'Deep core, abdominal stabilizers',
+steps:'Lie on your back with arms raised and knees bent. Slowly extend opposite arm and leg. Return and alternate sides.',
+avoid:'Do not allow your lower back to arch excessively.'
+},
+{
+name:'Calf Raise',
+group:'Legs',
+equipment:'Bodyweight',
+motion:'calf',
+muscles:'Calves',
+steps:'Stand near a stable support. Raise your heels slowly, then lower them with control.',
+avoid:'Avoid bouncing.'
+}
+];
+
+const panel=document.createElement('div');
+panel.className='card';
+panel.innerHTML=`
+<h2>Visual Exercise Library</h2>
+<p class="muted">Select a muscle group to explore movements.</p>
+<div class="be-muscles" id="beGroups"></div>
+<label>Available equipment</label>
+<select id="beEquipment">
+<option>All equipment</option>
+<option>Bodyweight</option>
+<option>Dumbbells</option>
+<option>Barbell</option>
+</select>
+<div class="be-timer">
+Rest timer
+<h2 id="beTime">01:00</h2>
+<button id="be30">30s</button>
+<button id="be60">60s</button>
+<button id="be90">90s</button>
+<button id="beStop">Stop</button>
+</div>
+<div id="beExercises"></div>
+`;
+document.getElementById('train').appendChild(panel);
+
+let group='All';
+let records={};
+try{
+records=JSON.parse(localStorage.getItem('be-exercise-v2'))||{};
+}catch(e){}
+
+function persist(){
+try{
+localStorage.setItem('be-exercise-v2',JSON.stringify(records));
+}catch(e){
+alert('Unable to save exercise records.');
+}
+}
+
+const poses={
+squat:[
+[130,35,130,60,130,105,130,145,130,185,105,85,155,85],
+[155,75,145,100,110,140,155,155,130,185,180,110,190,120]
+],
+hinge:[
+[130,35,130,60,130,105,130,145,130,185,110,95,150,95],
+[190,85,170,100,105,110,130,145,130,185,175,145,185,155]
+],
+bridge:[
+[40,145,60,150,120,160,165,110,190,175,85,170,100,170],
+[40,145,60,145,120,95,165,110,190,175,85,160,100,170]
+],
+curl:[
+[130,35,130,60,130,105,130,145,130,185,155,95,155,140],
+[130,35,130,60,130,105,130,145,130,185,155,95,175,55]
+],
+row:[
+[190,85,170,100,105,110,130,145,130,185,170,130,170,170],
+[190,85,170,100,105,110,130,145,130,185,120,95,150,125]
+],
+deadbug:[
+[40,155,60,160,120,160,120,100,165,100,85,110,85,65],
+[40,155,60,160,120,160,165,135,205,150,65,110,20,95]
+],
+calf:[
+[130,35,130,60,130,105,130,145,130,185,155,85,155,120],
+[130,25,130,50,130,95,130,135,130,175,155,75,155,110]
+]
+};
+
+function visual(motion){
+const pair=poses[motion];
+const a=pair[0],b=pair[1];
+function path(p){
+return `M${p[2]} ${p[3]} L${p[4]} ${p[5]} L${p[6]} ${p[7]} L${p[8]} ${p[9]} M${p[2]} ${p[3]} L${p[10]} ${p[11]} L${p[12]} ${p[13]}`;
+}
+return `<svg viewBox="0 0 260 200" role="img" aria-label="Simplified animated movement illustration">
+<line x1="15" y1="188" x2="245" y2="188" stroke="#a8b39e" stroke-width="2"/>
+<circle cx="${a[0]}" cy="${a[1]}" r="13" fill="#22231f">
+<animate attributeName="cx" values="${a[0]};${b[0]};${a[0]}" dur="4s" repeatCount="indefinite"/>
+<animate attributeName="cy" values="${a[1]};${b[1]};${a[1]}" dur="4s" repeatCount="indefinite"/>
+</circle>
+<path d="${path(a)}" fill="none" stroke="#22231f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<animate attributeName="d" values="${path(a)};${path(b)};${path(a)}" dur="4s" repeatCount="indefinite"/>
+</path>
+</svg>`;
+}
+
+function record(i){
+if(!records[i]){
+records[i]={
+favorite:false,
+sets:Array.from({length:3},()=>({
+reps:10,weight:0,done:false
+}))
+};
+}
+return records[i];
+}
+
+function renderLibrary(){
+const equipment=document.getElementById('beEquipment').value;
+const list=document.getElementById('beExercises');
+list.innerHTML='';
+library.forEach((e,i)=>{
+const r=record(i);
+if(group==='Favorites'&&!r.favorite)return;
+if(group!=='All'&&group!=='Favorites'&&e.group!==group)return;
+if(equipment!=='All equipment'&&!e.equipment.toLowerCase().includes(equipment.toLowerCase()))return;
+
+const card=document.createElement('article');
+card.className='be-exercise';
+card.innerHTML=`
+<h2>${e.name}</h2>
+<p class="muted">${e.equipment}</p>
+<div class="be-visual">${visual(e.motion)}</div>
+<p><strong>Muscles:</strong> ${e.muscles}</p>
+<details>
+<summary>How to perform</summary>
+<p>${e.steps}</p>
+<p><strong>Form tip:</strong> ${e.avoid}</p>
+</details>
+<button class="secondary small be-favorite">${r.favorite?'★ Saved':'☆ Favorite'}</button>
+<h3>Track your sets</h3>
+<div class="be-set muted">
+<span>Set</span><span>Reps</span><span>Lb</span><span>Done</span>
+</div>
+<div class="be-set-list"></div>
+<button class="secondary small be-add">+ Add set</button>
+`;
+card.querySelector('.be-favorite').onclick=()=>{
+r.favorite=!r.favorite;
+persist();
+renderLibrary();
+};
+const setList=card.querySelector('.be-set-list');
+r.sets.forEach((s,j)=>{
+const row=document.createElement('div');
+row.className='be-set';
+row.innerHTML=`
+<span>${j+1}</span>
+<input type="number" min="0" value="${Number(s.reps)||0}" aria-label="Repetitions">
+<input type="number" min="0" step=".5" value="${Number(s.weight)||0}" aria-label="Weight in pounds">
+<input type="checkbox" ${s.done?'checked':''} aria-label="Set completed">
+`;
+const fields=row.querySelectorAll('input');
+fields[0].onchange=()=>{
+s.reps=Math.max(0,Number(fields[0].value)||0);
+persist();
+};
+fields[1].onchange=()=>{
+s.weight=Math.max(0,Number(fields[1].value)||0);
+persist();
+};
+fields[2].onchange=()=>{
+s.done=fields[2].checked;
+persist();
+if(s.done)startTimer(60);
+};
+setList.appendChild(row);
+});
+card.querySelector('.be-add').onclick=()=>{
+r.sets.push({reps:10,weight:0,done:false});
+persist();
+renderLibrary();
+};
+list.appendChild(card);
+});
+if(!list.children.length){
+list.textContent='No matching exercises. Try another filter.';
+}
+}
+
+['All','Glutes','Core','Back','Arms','Legs','Favorites'].forEach(g=>{
+const btn=document.createElement('button');
+btn.textContent=g;
+btn.onclick=()=>{
+group=g;
+renderLibrary();
+};
+document.getElementById('beGroups').appendChild(btn);
+});
+
+document.getElementById('beEquipment').onchange=renderLibrary;
+
+let timer=null;
+function startTimer(seconds){
+clearInterval(timer);
+const end=Date.now()+seconds*1000;
+function tick(){
+const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+document.getElementById('beTime').textContent=
+String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+if(remaining===0){
+clearInterval(timer);
+document.getElementById('beTime').textContent='Rest complete';
+}
+}
+tick();
+timer=setInterval(tick,250);
+}
+document.getElementById('be30').onclick=()=>startTimer(30);
+document.getElementById('be60').onclick=()=>startTimer(60);
+document.getElementById('be90').onclick=()=>startTimer(90);
+document.getElementById('beStop').onclick=()=>{
+clearInterval(timer);
+document.getElementById('beTime').textContent='Paused';
+};
+renderLibrary();
+})();
+</script>
+
 </body>
 </html>
